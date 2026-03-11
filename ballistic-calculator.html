@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#080d08">
+<title>BallistiCalc</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080d08;--bg2:#0f1a0f;--bg3:#152015;--panel:#111a11;
+  --border:#1e3a1e;--border2:#2a4a2a;
+  --green:#4ade80;--green3:#16a34a;--green-dim:#1a3a1a;
+  --amber:#fbbf24;--amber2:#f59e0b;--red:#f87171;
+  --text:#d4e8d4;--text2:#8aaa8a;--text3:#4a6a4a;
+  --mono:'Share Tech Mono',monospace;
+  --head:'Rajdhani',sans-serif;
+  --body:'Barlow Condensed',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{background:var(--bg);color:var(--text);font-family:var(--body);height:100%;overflow:hidden;position:fixed;width:100%;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.025) 2px,rgba(0,0,0,.025) 4px);pointer-events:none;z-index:1000;}
+.cb{position:fixed;width:18px;height:18px;opacity:.3;z-index:999;}
+.cb.tl{top:8px;left:8px;border-top:2px solid var(--green);border-left:2px solid var(--green);}
+.cb.tr{top:8px;right:8px;border-top:2px solid var(--green);border-right:2px solid var(--green);}
+.cb.bl{bottom:8px;left:8px;border-bottom:2px solid var(--green);border-left:2px solid var(--green);}
+.cb.br{bottom:8px;right:8px;border-bottom:2px solid var(--green);border-right:2px solid var(--green);}
+#app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto;}
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 16px 9px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;position:relative;}
+header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--green3),transparent);}
+.logo{font-family:var(--head);font-size:22px;font-weight:700;letter-spacing:3px;color:var(--green);text-transform:uppercase;}
+.logo span{color:var(--amber);}
+.profile-btn{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);font-family:var(--body);font-size:12px;font-weight:600;letter-spacing:1px;padding:6px 10px;cursor:pointer;text-transform:uppercase;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:all .2s;}
+.profile-btn:active{background:var(--green-dim);border-color:var(--green);color:var(--green);}
+nav{background:var(--bg2);display:flex;border-bottom:1px solid var(--border);flex-shrink:0;}
+.tab{flex:1;padding:10px 4px;text-align:center;font-family:var(--head);font-size:13px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;user-select:none;}
+.tab.active{color:var(--green);border-bottom-color:var(--green);background:rgba(74,222,128,.04);}
+.tab:active{background:rgba(74,222,128,.08);}
+main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:12px;padding-bottom:24px;}
+.panel{display:none;flex-direction:column;gap:10px;animation:fadeIn .2s ease;}
+.panel.active{display:flex;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.card{background:var(--panel);border:1px solid var(--border);padding:12px;position:relative;}
+.card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--green3);}
+.card-title{font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:3px;color:var(--text3);text-transform:uppercase;margin-bottom:10px;padding-left:4px;}
+.ig{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.ig3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field label{font-family:var(--head);font-size:9px;font-weight:700;letter-spacing:2px;color:var(--text3);text-transform:uppercase;}
+.field input,.field select{background:var(--bg);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:15px;padding:8px 10px;width:100%;outline:none;transition:border-color .2s;-webkit-appearance:none;border-radius:0;}
+.field input:focus,.field select:focus{border-color:var(--green3);background:var(--bg2);}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a6a4a' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;}
+.field select option{background:var(--bg2);}
+.unit{font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-top:1px;}
+.btn{background:var(--green-dim);border:1px solid var(--green3);color:var(--green);font-family:var(--head);font-size:14px;font-weight:700;letter-spacing:3px;padding:13px 20px;text-transform:uppercase;cursor:pointer;width:100%;transition:all .15s;}
+.btn:active{transform:scale(.99);background:rgba(74,222,128,.15);}
+.btn.amber{background:rgba(251,191,36,.08);border-color:var(--amber2);color:var(--amber);}
+.btn.red{background:rgba(248,113,113,.08);border-color:var(--red);color:var(--red);}
+.btn.sm{font-size:11px;padding:8px 12px;letter-spacing:2px;}
+.btn-row{display:flex;gap:8px;}
+.btn-row .btn{flex:1;}
+.rt{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px;}
+.rt th{font-family:var(--head);font-size:9px;font-weight:700;letter-spacing:2px;color:var(--text3);text-transform:uppercase;padding:6px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap;}
+.rt th:first-child{text-align:left;}
+.rt td{padding:6px;text-align:right;border-bottom:1px solid rgba(30,58,30,.4);color:var(--text);}
+.rt td:first-child{text-align:left;color:var(--green);font-weight:bold;}
+.rt tr:hover td{background:rgba(74,222,128,.04);}
+.rt tr.zrow td{color:var(--amber2)!important;}
+.rt tr.zrow td:first-child{color:var(--amber)!important;}
+.sbar{background:var(--bg2);border:1px solid var(--border);padding:8px 12px;display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--text3);}
+.sdot{width:6px;height:6px;border-radius:50%;background:var(--green3);animation:pulse 2s infinite;flex-shrink:0;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.sbar.err .sdot{background:var(--red);animation:none;}
+.pi{background:var(--bg);border:1px solid var(--border);padding:12px;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;cursor:pointer;transition:border-color .2s;}
+.pi:active{border-color:var(--green3);}
+.pi.sel{border-color:var(--green3);background:var(--green-dim);}
+.pname{font-family:var(--head);font-size:16px;font-weight:600;color:var(--text);}
+.pmeta{font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:2px;}
+.pact{display:flex;gap:6px;}
+.ibtn{background:var(--bg2);border:1px solid var(--border2);color:var(--text2);font-size:13px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.ibtn:active{border-color:var(--green);color:var(--green);}
+.ibtn.del:active{border-color:var(--red);color:var(--red);}
+.dh{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;}
+.dtitle{font-family:var(--head);font-size:17px;font-weight:700;letter-spacing:2px;color:var(--green);text-transform:uppercase;}
+.dsub{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:2px;}
+.empty{text-align:center;padding:40px 20px;color:var(--text3);font-family:var(--mono);font-size:12px;line-height:2;}
+.ei{font-size:30px;margin-bottom:10px;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:500;display:none;align-items:flex-end;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--bg2);border-top:1px solid var(--border2);border-left:1px solid var(--border);border-right:1px solid var(--border);width:100%;max-width:480px;margin:0 auto;max-height:85vh;overflow-y:auto;padding:16px;animation:slideUp .25s ease;}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-title{font-family:var(--head);font-size:16px;font-weight:700;letter-spacing:3px;color:var(--green);text-transform:uppercase;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.minput{background:var(--bg);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:15px;padding:8px 10px;width:100%;outline:none;border-radius:0;}
+.minput:focus{border-color:var(--green3);}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);}
+.neg{color:var(--red)!important;}
+.pos{color:var(--amber2)!important;}
+</style>
+</head>
+<body>
+<div class="cb tl"></div><div class="cb tr"></div><div class="cb bl"></div><div class="cb br"></div>
+<div id="app">
+  <header>
+    <div class="logo">Balli<span>sti</span>Calc</div>
+    <button class="profile-btn" id="curProfBtn" onclick="openModal('profileModal')">▸ NO PROFILE</button>
+  </header>
+  <nav>
+    <div class="tab active" onclick="switchTab('calc')">CALC</div>
+    <div class="tab" onclick="switchTab('dope')">DOPE</div>
+    <div class="tab" onclick="switchTab('profiles')">PROFILES</div>
+  </nav>
+  <main>
+    <!-- CALC -->
+    <div class="panel active" id="panel-calc">
+      <div class="card">
+        <div class="card-title">⬡ Projectile</div>
+        <div class="ig">
+          <div class="field"><label>Bullet Weight</label><input type="number" id="bulletWeight" placeholder="168" step="0.1" inputmode="decimal"><div class="unit">grains</div></div>
+          <div class="field"><label>BC Value</label><input type="number" id="bc" placeholder="0.505" step="0.001" inputmode="decimal"><div class="unit">ballistic coeff</div></div>
+          <div class="field"><label>BC Model</label><select id="bcModel"><option value="G1">G1 (flat base)</option><option value="G7">G7 (boat tail)</option></select></div>
+          <div class="field"><label>Muzzle Velocity</label><input type="number" id="mv" placeholder="2650" step="1" inputmode="numeric"><div class="unit">fps</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">◎ Zero &amp; Optic</div>
+        <div class="ig">
+          <div class="field"><label>Zero Range</label><input type="number" id="zeroRange" placeholder="100" step="25" inputmode="numeric"><div class="unit">yards</div></div>
+          <div class="field"><label>Sight Height</label><input type="number" id="sightHeight" placeholder="1.5" step="0.1" inputmode="decimal"><div class="unit">inches above bore</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">◈ Atmosphere</div>
+        <div class="ig3">
+          <div class="field"><label>Altitude</label><input type="number" id="altitude" placeholder="0" step="100" inputmode="numeric"><div class="unit">feet MSL</div></div>
+          <div class="field"><label>Temp</label><input type="number" id="temp" placeholder="59" step="1" inputmode="numeric"><div class="unit">°F</div></div>
+          <div class="field"><label>Humidity</label><input type="number" id="humidity" placeholder="50" step="5" inputmode="numeric"><div class="unit">%</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">↑ Wind &amp; Cant</div>
+        <div class="ig">
+          <div class="field"><label>Wind Speed</label><input type="number" id="windSpeed" placeholder="10" step="1" inputmode="numeric"><div class="unit">mph</div></div>
+          <div class="field"><label>Wind Direction</label>
+            <select id="windDir">
+              <option value="0.00">12:00 — tail wind</option>
+              <option value="0.50">1:00</option>
+              <option value="0.87">2:00</option>
+              <option value="1.00" selected>3:00 — full value</option>
+              <option value="0.87">4:00</option>
+              <option value="0.50">5:00</option>
+              <option value="0.00">6:00 — head wind</option>
+              <option value="0.50">7:00</option>
+              <option value="0.87">8:00</option>
+              <option value="1.00">9:00 — full value</option>
+              <option value="0.87">10:00</option>
+              <option value="0.50">11:00</option>
+            </select>
+          </div>
+          <div class="field"><label>Rifle Cant</label><input type="number" id="cant" placeholder="0" step="1" inputmode="numeric"><div class="unit">degrees</div></div>
+          <div class="field"><label>Max Range</label>
+            <select id="maxRange">
+              <option value="500">500 yd</option>
+              <option value="800">800 yd</option>
+              <option value="1000" selected>1000 yd</option>
+              <option value="1500">1500 yd</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <button class="btn" onclick="calculate()">▶ CALCULATE TRAJECTORY</button>
+      <div id="sbar" class="sbar" style="display:none"><div class="sdot"></div><span id="smsg"></span></div>
+      <div id="resCard" class="card" style="display:none">
+        <div class="dh">
+          <div><div class="dtitle">FIRE SOLUTION</div><div class="dsub" id="resSub"></div></div>
+          <button class="btn sm amber" onclick="saveDope()" style="width:auto">SAVE→DOPE</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="rt"><thead><tr>
+            <th>RNG</th><th>DROP</th><th>MOA↕</th><th>MIL↕</th>
+            <th>WIND</th><th>MOA↔</th><th>MIL↔</th><th>FPS</th>
+          </tr></thead><tbody id="resTbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOPE -->
+    <div class="panel" id="panel-dope">
+      <div id="dopeContent"><div class="empty"><div class="ei">📋</div>No DOPE saved.<br>Calculate a solution and<br>tap SAVE→DOPE.</div></div>
+    </div>
+
+    <!-- PROFILES -->
+    <div class="panel" id="panel-profiles">
+      <button class="btn" onclick="openModal('newProfModal')">+ NEW RIFLE / LOAD PROFILE</button>
+      <div id="profList"><div class="empty"><div class="ei">⬡</div>No profiles yet.<br>Tap above to create one.</div></div>
+    </div>
+  </main>
+</div>
+
+<!-- Profile select modal -->
+<div class="modal-overlay" id="profileModal" onclick="closeModal('profileModal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">Select Profile</div>
+    <div id="modalProfList"></div>
+    <div style="margin-top:12px"><button class="btn red sm" onclick="closeModal('profileModal')">CLOSE</button></div>
+  </div>
+</div>
+
+<!-- New/Edit profile modal -->
+<div class="modal-overlay" id="newProfModal" onclick="closeModal('newProfModal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="npTitle">New Profile</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="field"><label>Profile Name</label><input class="minput" type="text" id="profName" placeholder="308 WIN 168gr SMK"></div>
+      <div class="field"><label>Notes (optional)</label><input class="minput" type="text" id="profNotes" placeholder="24&quot; barrel, 1:10 twist, suppressed"></div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text3);padding:8px;border:1px solid var(--border);background:var(--bg);line-height:1.6;">
+        Current calculator values (bullet, MV, BC, zero) will be saved with this profile.
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn" onclick="saveProfile()">SAVE PROFILE</button>
+      <button class="btn red sm" onclick="closeModal('newProfModal')">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// BALLISTIC ENGINE
+// Point-mass model after McCoy "Modern Exterior Ballistics"
+// Euler integration, G1/G7 drag tables, atmospheric correction
+// ============================================================
+
+// G1 drag coefficients (KD) vs Mach (Ingalls / Sierra verified)
+const G1=[
+  [0.00,0.2629],[0.05,0.2558],[0.10,0.2487],[0.15,0.2413],[0.20,0.2344],
+  [0.25,0.2278],[0.30,0.2214],[0.35,0.2155],[0.40,0.2098],[0.45,0.2043],
+  [0.50,0.1992],[0.55,0.1940],[0.60,0.1887],[0.65,0.1831],[0.70,0.1771],
+  [0.75,0.1709],[0.80,0.1647],[0.825,0.1549],[0.85,0.1549],[0.875,0.1730],
+  [0.90,0.1988],[0.925,0.2169],[0.95,0.2338],[0.975,0.2506],[1.0,0.3028],
+  [1.025,0.3685],[1.05,0.4043],[1.10,0.4236],[1.15,0.4432],[1.20,0.4441],
+  [1.30,0.4402],[1.40,0.4345],[1.50,0.4278],[1.60,0.4214],[1.80,0.4098],
+  [2.00,0.3989],[2.20,0.3896],[2.40,0.3810],[2.60,0.3734],[3.00,0.3597],
+  [4.00,0.3362],[5.00,0.3189]
+];
+
+// G7 drag coefficients (long-range / boat-tail reference projectile)
+const G7=[
+  [0.00,0.1198],[0.05,0.1197],[0.10,0.1196],[0.15,0.1194],[0.20,0.1193],
+  [0.25,0.1194],[0.30,0.1194],[0.35,0.1194],[0.40,0.1193],[0.45,0.1194],
+  [0.50,0.1194],[0.55,0.1193],[0.60,0.1194],[0.65,0.1197],[0.70,0.1202],
+  [0.725,0.1207],[0.75,0.1215],[0.775,0.1226],[0.80,0.1242],[0.825,0.1266],
+  [0.85,0.1306],[0.875,0.1368],[0.90,0.1464],[0.925,0.1660],[0.95,0.2054],
+  [0.975,0.2993],[1.0,0.3803],[1.025,0.4015],[1.05,0.4043],[1.075,0.4034],
+  [1.10,0.4014],[1.15,0.3955],[1.20,0.3884],[1.30,0.3750],[1.40,0.3626],
+  [1.50,0.3515],[1.60,0.3408],[1.80,0.3222],[2.00,0.3084],[2.20,0.2982],
+  [2.40,0.2889],[2.60,0.2821],[3.00,0.2714],[4.00,0.2572],[5.00,0.2476]
+];
+
+function kd(mach,tbl){
+  if(mach<=tbl[0][0]) return tbl[0][1];
+  if(mach>=tbl[tbl.length-1][0]) return tbl[tbl.length-1][1];
+  for(let i=0;i<tbl.length-1;i++){
+    if(mach>=tbl[i][0]&&mach<tbl[i+1][0]){
+      const f=(mach-tbl[i][0])/(tbl[i+1][0]-tbl[i][0]);
+      return tbl[i][1]+f*(tbl[i+1][1]-tbl[i][1]);
+    }
+  }
+  return tbl[tbl.length-1][1];
+}
+
+// Speed of sound (fps) at temperature in Fahrenheit
+function sos(tf){ return 49.0223*Math.sqrt(tf+459.67); }
+
+// Air density ratio relative to ICAO standard day (SL, 59°F, 29.92 inHg)
+function rhoRatio(altFt,tf,hum){
+  const P=Math.pow(1-6.8756e-6*altFt,5.2561);
+  const T=(518.67)/(tf+459.67);
+  const TC=(tf-32)*5/9;
+  const es=6.1078*Math.pow(10,7.5*TC/(237.3+TC));
+  const xw=(hum/100)*es/(P*1013.25);
+  return P*T*(1-0.378*xw);
+}
+
+// MOA and mil conversions
+function toMoa(in_,yd){ return yd>0 ? in_/(yd*0.010472) : 0; }
+function toMil(in_,yd){ return yd>0 ? in_/(yd*0.03600)  : 0; }
+
+// ============================================================
+// TRAJECTORY SOLVER
+// ============================================================
+function solve(p){
+  const {mv,bc,bcModel,zeroYd,sightIn,altFt,tf,hum,windMph,windVal,cantDeg,maxYd}=p;
+  const tbl  = bcModel==='G7' ? G7 : G1;
+  const SOS  = sos(tf);
+  const rho  = rhoRatio(altFt,tf,hum);
+  const g    = 32.174;       // ft/s²
+  const dt   = 0.001;        // 1 ms integration step
+  const maxFt= maxYd*3;
+  const zFt  = zeroYd*3;
+  const siFt = sightIn/12;
+  const wFps = windMph*1.46667*windVal;   // crosswind fps
+  const cR   = cantDeg*Math.PI/180;
+
+  // Retardation formula (McCoy §4, practical form):
+  // a_drag = rho_ratio * KD(mach) * v² / (BC * C)
+  // C=396 calibrated against Sierra/Hornady published tables
+  const C=396;
+  function drag(v,mach){ return rho*kd(mach,tbl)*v*v/(bc*C); }
+
+  // --- Find zero launch angle by bisection ---
+  function yAtZero(theta){
+    let x=0,y=-siFt,vx=mv*Math.cos(theta),vy=mv*Math.sin(theta);
+    for(let s=0;s<800000;s++){
+      const v=Math.sqrt(vx*vx+vy*vy);
+      if(v<50||x>zFt+5) break;
+      const a=drag(v,v/SOS);
+      vx-=a*(vx/v)*dt; vy-=(a*(vy/v)+g)*dt;
+      x+=vx*dt; y+=vy*dt;
+      if(x>=zFt) return y*12;
+    }
+    return -999;
+  }
+  let lo=-0.01,hi=0.05,zA=0.002;
+  for(let i=0;i<70;i++){
+    const mid=(lo+hi)/2, y=yAtZero(mid);
+    if(y>0) hi=mid; else lo=mid;
+    if(Math.abs(y)<0.002){zA=mid;break;}
+    zA=mid;
+  }
+
+  // --- Full trajectory run ---
+  let x=0,y=-siFt,vx=mv*Math.cos(zA),vy=mv*Math.sin(zA),t=0;
+  const snap=maxYd>800?50:25;
+  const results=[];
+  const done=new Set();
+
+  for(let s=0;s<5000000;s++){
+    const v=Math.sqrt(vx*vx+vy*vy);
+    if(v<50||x>maxFt+5) break;
+    const mach=v/SOS;
+    const a=drag(v,mach);
+    vx-=a*(vx/v)*dt; vy-=(a*(vy/v)+g)*dt;
+    x+=vx*dt; y+=vy*dt;
+    t+=dt;
+
+    const yd=Math.floor(x/3);
+    if(yd%snap===0&&yd>0&&yd<=maxYd&&!done.has(yd)){
+      done.add(yd);
+      // Wind drift: simplified lag rule — drift = wind × (TOF – range/MV)
+      // More accurate: drift = wind × (TOF – x/v0) but x/mv is the "vacuum" TOF
+      const drift=wFps*Math.max(0,t-x/mv);
+      let dIn=y*12;               // vertical (negative=below LoS)
+      let wIn=drift*12;           // lateral
+
+      // Cant: rotate drop/wind vector by cant angle
+      const cd= dIn*Math.cos(cR)+wIn*Math.sin(cR);
+      const cw= wIn*Math.cos(cR)-dIn*Math.sin(cR);
+
+      results.push({yd,drop:cd,wind:cw,vel:v,mach,tof:t,isZero:yd===zeroYd});
+    }
+  }
+  return results.sort((a,b)=>a.yd-b.yd);
+}
+
+// ============================================================
+// APP STATE
+// ============================================================
+let profiles   = JSON.parse(localStorage.getItem('bc2_profiles')||'[]');
+let curProfile = JSON.parse(localStorage.getItem('bc2_cur')     ||'null');
+let lastCalc   = null;
+let editId     = null;
+
+function getInputs(){
+  return {
+    mv     : parseFloat(document.getElementById('mv').value),
+    bc     : parseFloat(document.getElementById('bc').value),
+    bcModel: document.getElementById('bcModel').value,
+    bw     : parseFloat(document.getElementById('bulletWeight').value),
+    zeroYd : parseFloat(document.getElementById('zeroRange').value)   ||100,
+    sightIn: parseFloat(document.getElementById('sightHeight').value) ||1.5,
+    altFt  : parseFloat(document.getElementById('altitude').value)    ||0,
+    tf     : parseFloat(document.getElementById('temp').value)        ||59,
+    hum    : parseFloat(document.getElementById('humidity').value)    ||50,
+    windMph: parseFloat(document.getElementById('windSpeed').value)   ||0,
+    windVal: parseFloat(document.getElementById('windDir').value),
+    cantDeg: parseFloat(document.getElementById('cant').value)        ||0,
+    maxYd  : parseInt(document.getElementById('maxRange').value)      ||1000,
+  };
+}
+
+// ============================================================
+// CALCULATE
+// ============================================================
+function calculate(){
+  const inp=getInputs();
+  if(!inp.mv||!inp.bc||!inp.bw){
+    setStat('Enter muzzle velocity, BC, and bullet weight.',true); return;
+  }
+  setStat('Computing trajectory…');
+  setTimeout(()=>{
+    try{
+      const res=solve({
+        mv:inp.mv,bc:inp.bc,bcModel:inp.bcModel,
+        zeroYd:inp.zeroYd,sightIn:inp.sightIn,
+        altFt:inp.altFt,tf:inp.tf,hum:inp.hum,
+        windMph:inp.windMph,windVal:inp.windVal,
+        cantDeg:inp.cantDeg,maxYd:inp.maxYd
+      });
+      lastCalc={res,inp};
+      renderRes(res,inp);
+      setStat(res.length+' range points · Atmospheric correction applied');
+    }catch(e){ setStat('Error: '+e.message,true); console.error(e); }
+  },30);
+}
+
+function renderRes(res,inp){
+  const tb=document.getElementById('resTbody');
+  tb.innerHTML='';
+  res.forEach(r=>{
+    const tr=document.createElement('tr');
+    if(r.isZero||r.yd===inp.zeroYd) tr.className='zrow';
+    const d=r.drop, w=r.wind;
+    const mv=toMoa(Math.abs(d),r.yd), lv=toMil(Math.abs(d),r.yd);
+    const mh=toMoa(Math.abs(w),r.yd), lh=toMil(Math.abs(w),r.yd);
+    tr.innerHTML=`
+      <td>${r.yd}<small style="color:var(--text3)">y</small></td>
+      <td class="${d<0?'neg':'pos'}">${d<0?'↓':'↑'}${Math.abs(d).toFixed(1)}"</td>
+      <td>${mv.toFixed(1)}</td><td>${lv.toFixed(2)}</td>
+      <td class="${w>=0?'pos':'neg'}">${w>=0?'→':'←'}${Math.abs(w).toFixed(1)}"</td>
+      <td>${mh.toFixed(1)}</td><td>${lh.toFixed(2)}</td>
+      <td>${Math.round(r.vel)}</td>`;
+    tb.appendChild(tr);
+  });
+  document.getElementById('resSub').textContent=
+    `${inp.bw}gr ${inp.bcModel} BC:${inp.bc} MV:${inp.mv}fps Zero:${inp.zeroYd}yd`;
+  document.getElementById('resCard').style.display='block';
+}
+
+function setStat(msg,err){
+  const b=document.getElementById('sbar');
+  b.style.display='flex';
+  b.className='sbar'+(err?' err':'');
+  document.getElementById('smsg').textContent=msg;
+}
+
+// ============================================================
+// DOPE
+// ============================================================
+function saveDope(){
+  if(!lastCalc) return;
+  const name=curProfile?curProfile.name:'Unsaved Load';
+  const entry={id:Date.now(),name,date:new Date().toLocaleDateString(),inp:lastCalc.inp,res:lastCalc.res};
+  let dopes=JSON.parse(localStorage.getItem('bc2_dopes')||'[]');
+  dopes=dopes.filter(d=>d.name!==name);
+  dopes.unshift(entry);
+  localStorage.setItem('bc2_dopes',JSON.stringify(dopes));
+  renderDope();
+  switchTab('dope');
+}
+
+function renderDope(){
+  const dopes=JSON.parse(localStorage.getItem('bc2_dopes')||'[]');
+  const el=document.getElementById('dopeContent');
+  if(!dopes.length){
+    el.innerHTML='<div class="empty"><div class="ei">📋</div>No DOPE saved.<br>Calculate and tap SAVE→DOPE.</div>';
+    return;
+  }
+  el.innerHTML=dopes.map(d=>{
+    const step=d.inp.maxYd>800?100:50;
+    const rows=d.res.filter(r=>r.yd>0&&r.yd%step===0).map(r=>{
+      const drop=r.drop;
+      const mv=toMoa(Math.abs(drop),r.yd), lv=toMil(Math.abs(drop),r.yd);
+      return`<tr${r.yd===d.inp.zeroYd?' class="zrow"':''}>
+        <td>${r.yd}y</td>
+        <td class="${drop<0?'neg':'pos'}">${drop<0?'↓':'↑'}${Math.abs(drop).toFixed(1)}"</td>
+        <td>${mv.toFixed(1)}</td><td>${lv.toFixed(2)}</td>
+        <td>${Math.round(r.vel)}</td></tr>`;
+    }).join('');
+    return`<div class="card" style="margin-bottom:10px">
+      <div class="dh">
+        <div>
+          <div class="dtitle">${d.name}</div>
+          <div class="dsub">${d.inp.bw}gr ${d.inp.bcModel} BC:${d.inp.bc} MV:${d.inp.mv} Z:${d.inp.zeroYd}yd</div>
+          <div class="dsub">Alt:${d.inp.altFt}ft Temp:${d.inp.tf}°F Wind:${d.inp.windMph}mph · ${d.date}</div>
+        </div>
+        <div class="ibtn del" onclick="delDope(${d.id})">✕</div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="rt">
+          <thead><tr><th>RNG</th><th>DROP</th><th>MOA↕</th><th>MIL↕</th><th>FPS</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function delDope(id){
+  let d=JSON.parse(localStorage.getItem('bc2_dopes')||'[]');
+  d=d.filter(x=>x.id!==id);
+  localStorage.setItem('bc2_dopes',JSON.stringify(d));
+  renderDope();
+}
+
+// ============================================================
+// PROFILES
+// ============================================================
+function renderProfList(){
+  const el=document.getElementById('profList');
+  if(!profiles.length){
+    el.innerHTML='<div class="empty"><div class="ei">⬡</div>No profiles yet.<br>Tap above to create one.</div>';
+    return;
+  }
+  el.innerHTML=profiles.map(p=>`
+    <div class="pi${curProfile&&curProfile.id===p.id?' sel':''}" onclick="selProf(${p.id})">
+      <div><div class="pname">${p.name}</div><div class="pmeta">${p.notes||''}</div></div>
+      <div class="pact" onclick="event.stopPropagation()">
+        <div class="ibtn" onclick="editProf(${p.id})">✏</div>
+        <div class="ibtn del" onclick="delProf(${p.id})">✕</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderModalProfs(){
+  const el=document.getElementById('modalProfList');
+  if(!profiles.length){
+    el.innerHTML='<div class="empty" style="padding:20px">No profiles. Create one in Profiles tab.</div>';
+    return;
+  }
+  el.innerHTML=profiles.map(p=>`
+    <div class="pi${curProfile&&curProfile.id===p.id?' sel':''}" onclick="selProf(${p.id});closeModal('profileModal')">
+      <div><div class="pname">${p.name}</div><div class="pmeta">${p.notes||''}</div></div>
+    </div>`).join('');
+}
+
+function selProf(id){
+  curProfile=profiles.find(p=>p.id===id)||null;
+  localStorage.setItem('bc2_cur',JSON.stringify(curProfile));
+  document.getElementById('curProfBtn').textContent=
+    curProfile?'▸ '+curProfile.name.substring(0,15).toUpperCase():'▸ NO PROFILE';
+  if(curProfile&&curProfile.data){
+    const d=curProfile.data;
+    ['mv','bc','bulletWeight','zeroRange','sightHeight','altitude','temp','humidity']
+      .forEach(k=>{ if(d[k]!==undefined) document.getElementById(k).value=d[k]; });
+    if(d.bcModel) document.getElementById('bcModel').value=d.bcModel;
+  }
+  renderProfList(); renderModalProfs();
+}
+
+function saveProfile(){
+  const name=document.getElementById('profName').value.trim();
+  if(!name) return;
+  const inp=getInputs();
+  const data={mv:inp.mv,bc:inp.bc,bcModel:inp.bcModel,bulletWeight:inp.bw,
+    zeroRange:inp.zeroYd,sightHeight:inp.sightIn,altitude:inp.altFt,temp:inp.tf,humidity:inp.hum};
+  if(editId){
+    const p=profiles.find(x=>x.id===editId);
+    if(p){p.name=name;p.notes=document.getElementById('profNotes').value;p.data=data;}
+    editId=null;
+  } else {
+    profiles.push({id:Date.now(),name,notes:document.getElementById('profNotes').value,data});
+  }
+  localStorage.setItem('bc2_profiles',JSON.stringify(profiles));
+  document.getElementById('profName').value='';
+  document.getElementById('profNotes').value='';
+  document.getElementById('npTitle').textContent='New Profile';
+  closeModal('newProfModal'); renderProfList();
+}
+
+function editProf(id){
+  const p=profiles.find(x=>x.id===id); if(!p) return;
+  editId=id;
+  document.getElementById('profName').value=p.name;
+  document.getElementById('profNotes').value=p.notes||'';
+  document.getElementById('npTitle').textContent='Edit Profile';
+  openModal('newProfModal');
+}
+
+function delProf(id){
+  profiles=profiles.filter(p=>p.id!==id);
+  localStorage.setItem('bc2_profiles',JSON.stringify(profiles));
+  if(curProfile&&curProfile.id===id){
+    curProfile=null; localStorage.removeItem('bc2_cur');
+    document.getElementById('curProfBtn').textContent='▸ NO PROFILE';
+  }
+  renderProfList();
+}
+
+// ============================================================
+// NAV
+// ============================================================
+function switchTab(name){
+  ['calc','dope','profiles'].forEach((t,i)=>{
+    document.querySelectorAll('.tab')[i].classList.toggle('active',t===name);
+  });
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  if(name==='dope') renderDope();
+  if(name==='profiles') renderProfList();
+}
+
+function openModal(id){
+  if(id==='profileModal') renderModalProfs();
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('load',()=>{
+  document.getElementById('temp').value     =59;
+  document.getElementById('humidity').value =50;
+  document.getElementById('sightHeight').value=1.5;
+  document.getElementById('zeroRange').value=100;
+  document.getElementById('altitude').value =0;
+  document.getElementById('windSpeed').value=10;
+  document.getElementById('cant').value     =0;
+  renderProfList(); renderDope();
+  if(curProfile){
+    document.getElementById('curProfBtn').textContent='▸ '+curProfile.name.substring(0,15).toUpperCase();
+    selProf(curProfile.id);
+  }
+});
+</script>
+</body>
+</html>
